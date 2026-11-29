@@ -1,0 +1,156 @@
+<?php
+
+/**
+ * @file
+ * CaptchaLa integration module.
+ *
+ * Exposes CaptchaLa as a captcha type to the contrib `captcha` module so
+ * site admins can pick "captchala/captchala" for any form_id at
+ * admin/config/people/captcha.
+ *
+ * @license GPL-2.0-or-later
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Render\Element;
+use Drupal\Core\Render\Markup;
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Url;
+
+/**
+ * Implements hook_help().
+ */
+function captchala_help($route_name, RouteMatchInterface $route_match) {
+  switch ($route_name) {
+    case 'help.page.captchala':
+      $output = '';
+      $output .= '<h3>' . t('About') . '</h3>';
+      $output .= '<p>' . t('<a href=":url">CaptchaLa</a> is a privacy-friendly anti-bot service. This module integrates CaptchaLa as a captcha type for the contrib CAPTCHA module — pick "CaptchaLa" for any form_id at Administration &raquo; Configuration &raquo; People &raquo; CAPTCHA module settings.', [':url' => 'https://captcha.la/']) . '</p>';
+      $output .= '<h3>' . t('Configuration') . '</h3>';
+      $output .= '<ol>';
+      $output .= '<li>' . t('Enable the CaptchaLa and CAPTCHA modules.') . '</li>';
+      $output .= '<li>' . t('Register a project at <a href=":url">https://dash.captcha.la/</a> to get an App Key and App Secret.', [':url' => 'https://dash.captcha.la/']) . '</li>';
+      $output .= '<li>' . t('Enter the credentials at <a href=":url">@path</a>.', [
+        ':url' => Url::fromRoute('captchala.admin_settings_form')->toString(),
+        '@path' => '/admin/config/services/captchala',
+      ]) . '</li>';
+      $output .= '<li>' . t('Pick "CaptchaLa" as the captcha type for the forms you want to protect at the CAPTCHA settings page.') . '</li>';
+      $output .= '</ol>';
+      return $output;
+  }
+}
+
+/**
+ * Implements hook_captcha().
+ *
+ * Registers `captchala` as a captcha type the contrib `captcha` module
+ * exposes per form_id. Delegates the heavy lifting to
+ * \Drupal\captchala\Plugin\CaptchaPoint\CaptchalaCaptchaType.
+ */
+function captchala_captcha($op, $captcha_type = '', $captcha_sid = NULL) {
+  switch ($op) {
+    case 'list':
+      return ['captchala'];
+
+    case 'generate':
+      if ($captcha_type !== 'captchala') {
+        return NULL;
+      }
+      /** @var \Drupal\captchala\Plugin\CaptchaPoint\CaptchalaCaptchaType $type */
+      $type = \Drupal::service('captchala.captcha_type');
+      return $type->generate($captcha_sid);
+  }
+}
+
+/**
+ * CAPTCHA validation callback registered by CaptchalaCaptchaType::generate().
+ *
+ * Signature follows captcha module convention.
+ *
+ * @see \Drupal\captchala\Plugin\CaptchaPoint\CaptchalaCaptchaType::validate()
+ */
+function captchala_captcha_validation($solution, $response, $element, $form_state) {
+  /** @var \Drupal\captchala\Plugin\CaptchaPoint\CaptchalaCaptchaType $type */
+  $type = \Drupal::service('captchala.captcha_type');
+  return $type->validate($solution, $response, $element, $form_state);
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function captchala_form_alter(array &$form, FormStateInterface $form_state, $form_id) {
+  if (isset($form['captcha'])) {
+    $form['#after_build'][] = 'captchala_form_after_build';
+  }
+}
+
+/**
+ * Form #after_build callback: bind the challenge to the primary button.
+ *
+ * In "bind" mode the widget opens the challenge from a submit button. Left
+ * to itself it takes the first submit button of the form, which on some
+ * forms is not the main one (the user registration form has a hidden
+ * "Upload" button for the picture field first). Mark the form's primary
+ * submit button and point the widget at it.
+ */
+function captchala_form_after_build(array $form, FormStateInterface $form_state) {
+  if (!isset($form['actions']['submit']) || !is_array($form['actions']['submit'])) {
+    return $form;
+  }
+  $widget = &_captchala_find_widget($form);
+  if ($widget === NULL || ($widget['#captchala_product'] ?? '') !== 'bind') {
+    return $form;
+  }
+  $id = (string) $widget['#captchala_element_id'];
+  if (!preg_match('/^captchala-[A-Za-z0-9_-]+$/', $id)) {
+    return $form;
+  }
+  $form['actions']['submit']['#attributes']['data-captchala-submit'] = $id;
+  $markup = (string) $widget['#markup'];
+  $needle = '<div id="' . $id . '"';
+  if (strpos($markup, 'data-bind-to=') === FALSE && strpos($markup, $needle) !== FALSE) {
+    $widget['#markup'] = Markup::create(str_replace(
+      $needle,
+      $needle . ' data-bind-to="[data-captchala-submit=' . $id . ']"',
+      $markup
+    ));
+  }
+  return $form;
+}
+
+/**
+ * Finds the CaptchaLa widget element in a form, by reference.
+ */
+function &_captchala_find_widget(array &$element) {
+  $none = NULL;
+  if (isset($element['#captchala_element_id'])) {
+    return $element;
+  }
+  foreach (Element::children($element) as $key) {
+    if (is_array($element[$key])) {
+      $found = &_captchala_find_widget($element[$key]);
+      if ($found !== NULL) {
+        return $found;
+      }
+    }
+  }
+  return $none;
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for captcha_settings.
+ *
+ * Adds a help link pointing operators at the CaptchaLa settings page when
+ * they pick the CaptchaLa captcha type.
+ */
+function captchala_form_captcha_settings_alter(array &$form, FormStateInterface $form_state) {
+  $form['captchala_settings_link'] = [
+    '#markup' => '<p>' . t('Configure CaptchaLa credentials at <a href=":url">@path</a>.', [
+      ':url' => Url::fromRoute('captchala.admin_settings_form')->toString(),
+      '@path' => '/admin/config/services/captchala',
+    ]) . '</p>',
+    '#weight' => 100,
+  ];
+}

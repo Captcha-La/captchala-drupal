@@ -1,0 +1,5 @@
+captchala.admin_settings_form:
+  route_name: captchala.admin_settings_form
+  title: 'Settings'
+  base_route: captchala.admin_settings_form
+  weight: 0

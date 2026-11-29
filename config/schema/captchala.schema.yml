@@ -1,0 +1,23 @@
+# Typed config schema for CaptchaLa settings.
+captchala.settings:
+  type: config_object
+  label: 'CaptchaLa settings'
+  mapping:
+    app_key:
+      type: string
+      label: 'App Key'
+    app_secret:
+      type: string
+      label: 'App Secret'
+    product:
+      type: string
+      label: 'Widget product'
+    lang:
+      type: string
+      label: 'Widget language'
+    skip_logged_in:
+      type: boolean
+      label: 'Skip CAPTCHA for logged-in users'
+    enable_validation_logging:
+      type: boolean
+      label: 'Log validation failures'

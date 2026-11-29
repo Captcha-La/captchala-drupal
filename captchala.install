@@ -1,0 +1,47 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the CaptchaLa module.
+ *
+ * @license GPL-2.0-or-later
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_requirements().
+ */
+function captchala_requirements($phase) {
+  $requirements = [];
+  if ($phase !== 'install' && $phase !== 'runtime') {
+    return $requirements;
+  }
+
+  if (!class_exists('\Captchala\Client')) {
+    $requirements['captchala_sdk'] = [
+      'title' => t('CaptchaLa PHP SDK'),
+      'value' => t('Missing'),
+      'description' => t('The CaptchaLa module needs the captchala/captchala-php library. Install the module with Composer: <code>composer require drupal/captchala</code>.'),
+      'severity' => REQUIREMENT_ERROR,
+    ];
+    return $requirements;
+  }
+
+  if ($phase === 'runtime') {
+    $config = \Drupal::config('captchala.settings');
+    $configured = (string) $config->get('app_key') !== '' && (string) $config->get('app_secret') !== '';
+    $requirements['captchala_config'] = [
+      'title' => t('CaptchaLa'),
+      'value' => $configured ? t('Configured') : t('Not configured'),
+      'severity' => $configured ? REQUIREMENT_OK : REQUIREMENT_WARNING,
+    ];
+    if (!$configured) {
+      $requirements['captchala_config']['description'] = t('Enter your App Key and App Secret on the <a href=":url">CaptchaLa settings page</a>.', [
+        ':url' => \Drupal\Core\Url::fromRoute('captchala.admin_settings_form')->toString(),
+      ]);
+    }
+  }
+
+  return $requirements;
+}

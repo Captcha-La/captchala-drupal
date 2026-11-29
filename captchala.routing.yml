@@ -1,0 +1,17 @@
+captchala.admin_settings_form:
+  path: '/admin/config/services/captchala'
+  defaults:
+    _form: '\Drupal\captchala\Form\SettingsForm'
+    _title: 'CaptchaLa'
+  requirements:
+    _permission: 'administer CAPTCHA settings'
+
+captchala.test_connection:
+  path: '/admin/config/services/captchala/test'
+  defaults:
+    _controller: '\Drupal\captchala\Controller\SettingsController::testConnection'
+    _title: 'CaptchaLa test connection'
+  requirements:
+    _permission: 'administer CAPTCHA settings'
+  options:
+    no_cache: TRUE

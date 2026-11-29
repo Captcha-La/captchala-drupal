@@ -1,0 +1,8 @@
+name: 'CaptchaLa'
+type: module
+description: 'CaptchaLa CAPTCHA as a challenge type of the CAPTCHA module, to protect login, registration, password reset, contact, comment and any other form.'
+package: 'Spam control'
+core_version_requirement: ^9 || ^10 || ^11
+configure: captchala.admin_settings_form
+dependencies:
+  - captcha:captcha

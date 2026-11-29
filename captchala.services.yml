@@ -1,0 +1,23 @@
+services:
+  captchala.client:
+    class: Captchala\Client
+    factory: ['Drupal\captchala\Service\ClientFactory', 'create']
+    arguments: ['@config.factory']
+
+  captchala.token_issuer:
+    class: Drupal\captchala\Service\TokenIssuer
+    arguments:
+      - '@captchala.client'
+      - '@logger.factory'
+      - '@config.factory'
+
+  captchala.captcha_type:
+    class: Drupal\captchala\Plugin\CaptchaPoint\CaptchalaCaptchaType
+    arguments:
+      - '@config.factory'
+      - '@captchala.client'
+      - '@captchala.token_issuer'
+      - '@request_stack'
+      - '@language_manager'
+      - '@current_user'
+      - '@logger.factory'

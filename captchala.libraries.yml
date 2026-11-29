@@ -1,0 +1,11 @@
+loader:
+  remote: https://captcha.la/
+  license:
+    name: CaptchaLa terms of service
+    url: https://captcha.la/terms
+    gpl-compatible: false
+  js:
+    https://cdn.captcha-cdn.net/captchala-loader.js: { type: external, attributes: { defer: true }, minified: true }
+    js/captchala-init.js: {}
+  dependencies:
+    - core/drupal

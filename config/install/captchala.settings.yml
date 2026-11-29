@@ -1,0 +1,6 @@
+app_key: ''
+app_secret: ''
+product: 'bind'
+lang: 'auto'
+skip_logged_in: true
+enable_validation_logging: false
